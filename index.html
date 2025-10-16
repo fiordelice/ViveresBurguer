@@ -253,6 +253,58 @@ document.getElementById('confirm-order').addEventListener('click',()=>{
   cart=[]; updateCart();
   modal.classList.remove('open');
 });
+
+function verificarHorarioFuncionamento() {
+    const agora = new Date();
+
+    // Ajuste para horário de Brasília (GMT-3)
+    const utc = agora.getTime() + (agora.getTimezoneOffset() * 60000);
+    const brasilia = new Date(utc + (3600000 * -3)); // GMT-3
+
+    const diaSemana = brasilia.getDay(); // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
+    const hora = brasilia.getHours();
+    const minuto = brasilia.getMinutes();
+
+    // Segunda a sábado -> 18:30 até 22:20
+    const aberto = (diaSemana >= 1 && diaSemana <= 6) &&
+                   ((hora > 18 || (hora === 18 && minuto >= 30)) &&
+                    (hora < 22 || (hora === 22 && minuto <= 20)));
+
+    return { aberto, diaSemana, hora, minuto };
+}
+
+// Substituir a variável lojaAberta dinamicamente
+let statusLoja = verificarHorarioFuncionamento();
+lojaAberta = statusLoja.aberto;
+
+// Atualizar status a cada minuto
+setInterval(() => {
+    statusLoja = verificarHorarioFuncionamento();
+    lojaAberta = statusLoja.aberto;
+}, 60000);
+
+// Modificar o evento de adicionar ao carrinho para alertar
+document.querySelectorAll('.card .btn').forEach(b => {
+    b.addEventListener('click', e => {
+        statusLoja = verificarHorarioFuncionamento();
+        lojaAberta = statusLoja.aberto;
+
+        if (!lojaAberta) {
+            if (statusLoja.diaSemana === 0) {
+                alert('A loja está fechada aos domingos.');
+            } else {
+                alert('A loja funciona de segunda a sábado das 18:30 até 22:20.');
+            }
+            return;
+        }
+
+        const id = parseInt(e.currentTarget.dataset.id);
+        const item = menuItems.find(i => i.id === id);
+        const existing = cart.find(c => c.id === id);
+        if (existing) { existing.qty++; } else { cart.push({ ...item, qty: 1 }); }
+        updateCart();
+    });
+});
 </script>
 </body>
 </html>
